@@ -33,8 +33,11 @@ and a launch file, for example:
 docker exec -it nav2_workspace bash
 export ROS_LOCALHOST_ONLY=1
 export ROS_DOMAIN_ID=42
-ros2 launch /ros2_ws/src/simulation.launch.py world:=empty_world rviz:=false headless:=true
+ros2 launch /ros2_ws/src/simulation.launch.py world:=turtlebot3_house x:=-2.0 y:=-2.5 rviz:=false headless:=true
 ```
+
+A world with walls gives the laser scan something to show. In an empty world
+the 3D panel holds only the robot.
 
 ## 3. Start the bridge
 
