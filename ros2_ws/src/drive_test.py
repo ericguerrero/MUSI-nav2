@@ -92,8 +92,8 @@ def ign_model_pose(model: str):
 class DriveTest(Node):
     """Commands out; simulator pose, wheel odometry and simulation time in."""
 
-    def __init__(self):
-        super().__init__("drive_test")
+    def __init__(self, name: str = "drive_test"):
+        super().__init__(name)
         self.declare_parameter("robot", "turtlebot3")
         self.declare_parameter("odom_topic", "")
         self.declare_parameter("truth_model", "")
@@ -103,7 +103,7 @@ class DriveTest(Node):
         self.truth_source = preset["truth"]
         self.odom_topic = self.get_parameter("odom_topic").value or preset["odom"]
 
-        self._clock = SimClock()
+        self._sim_clock = SimClock()
         self._truth = None
         self._odom = None
         self._wheels = None
@@ -131,7 +131,7 @@ class DriveTest(Node):
             self.create_subscription(JointState, "/joint_states", self._on_joint_states, 50)
 
     def _on_clock(self, msg) -> None:
-        self._clock.update(msg.clock.sec + msg.clock.nanosec * 1e-9, time.monotonic())
+        self._sim_clock.update(msg.clock.sec + msg.clock.nanosec * 1e-9, time.monotonic())
 
     def _on_model_states(self, msg) -> None:
         if self.model in msg.name:
@@ -161,7 +161,7 @@ class DriveTest(Node):
     def _missing(self) -> list:
         """What the simulation has not delivered yet, in words for the student."""
         missing = []
-        if self._clock.now(time.monotonic()) is None:
+        if self._sim_clock.now(time.monotonic()) is None:
             missing.append("simulation time on /clock")
         if self._odom is None:
             missing.append(f"wheel odometry on {self.odom_topic}")
@@ -178,7 +178,7 @@ class DriveTest(Node):
         deadline = time.monotonic() + READY_WAIT_S
         while time.monotonic() < deadline:
             self._spin(0.1)
-            waiting_for_topic = (self._clock.now(time.monotonic()) is None or self._odom is None
+            waiting_for_topic = (self._sim_clock.now(time.monotonic()) is None or self._odom is None
                                  or (self.truth_source != "ign_model" and self._truth is None))
             if not waiting_for_topic:
                 break
@@ -198,18 +198,18 @@ class DriveTest(Node):
         Reading the true pose blocks for about a second, and the time held
         from before it would shorten the manoeuvre by that much."""
         asked = time.monotonic()
-        while self._clock.updated_at < asked:
+        while self._sim_clock.updated_at < asked:
             if time.monotonic() - asked > READY_WAIT_S:
                 raise DriveTestError("the simulation clock stopped; is Gazebo paused or closed?")
             self._spin(0.1)
-        return self._clock.now(time.monotonic())
+        return self._sim_clock.now(time.monotonic())
 
     def _hold(self, vx: float, vy: float, wz: float, sim_seconds: float) -> None:
         """Repeat one command until that much simulation time has passed."""
         end = self._fresh_sim_time() + sim_seconds
         give_up = time.monotonic() + MAX_SLOWDOWN * sim_seconds
         last_sent = 0.0
-        while self._clock.now(time.monotonic()) < end:
+        while self._sim_clock.now(time.monotonic()) < end:
             if time.monotonic() > give_up:
                 raise DriveTestError("the simulation clock stopped; is Gazebo paused or closed?")
             if time.monotonic() - last_sent >= COMMAND_PERIOD_S:
