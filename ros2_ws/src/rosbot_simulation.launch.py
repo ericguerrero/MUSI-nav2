@@ -12,8 +12,9 @@ Usage:
 
 Optional arguments:
     world:=<name|path>   husarion_world (default), husarion_office,
-                         empty_with_plugins, sonoma_raceway, or an absolute
-                         path to an .sdf file
+                         empty_with_plugins, sonoma_raceway, park_bay (this
+                         repository's, in /shared/worlds), or an absolute path
+                         to an .sdf file
     headless:=true       no Gazebo window, saves CPU
     x:=0.0 y:=-2.0 yaw:=0.0   spawn pose
     mecanum:=true        mecanum wheels and mecanum_drive_controller
@@ -33,6 +34,9 @@ from launch.launch_description_sources import PythonLaunchDescriptionSource
 from launch.substitutions import LaunchConfiguration
 
 DEFAULT_WORLD = "husarion_world"
+# Worlds of this repository; husarion_gz_worlds is part of the image and cannot
+# take them.
+LOCAL_WORLDS_DIR = "/shared/worlds"
 
 
 class WorldNotFoundError(ValueError):
@@ -43,16 +47,24 @@ class InvalidFlagError(ValueError):
     """A boolean launch argument was neither true nor false."""
 
 
-def resolve_world(world, worlds_dir):
-    """Return the .sdf path for a world name in worlds_dir, or an absolute path."""
+def _world_names(directory):
+    if not os.path.isdir(directory):
+        return []
+    return [f[: -len(".sdf")] for f in os.listdir(directory) if f.endswith(".sdf")]
+
+
+def resolve_world(world, worlds_dir, local_dir=LOCAL_WORLDS_DIR):
+    """Return the .sdf path for a world name in worlds_dir or local_dir, or an
+    absolute path. A name in both resolves to the one in worlds_dir."""
     if os.path.isabs(world):
         if os.path.isfile(world):
             return world
         raise WorldNotFoundError(f"World file not found: {world}")
-    path = os.path.join(worlds_dir, f"{world}.sdf")
-    if os.path.isfile(path):
-        return path
-    available = sorted(f[: -len(".sdf")] for f in os.listdir(worlds_dir) if f.endswith(".sdf"))
+    for directory in (worlds_dir, local_dir):
+        path = os.path.join(directory, f"{world}.sdf")
+        if os.path.isfile(path):
+            return path
+    available = sorted(set(_world_names(worlds_dir) + _world_names(local_dir)))
     raise WorldNotFoundError(
         f"Unknown world '{world}'. Available: {', '.join(available)}, or an absolute .sdf path"
     )
@@ -95,7 +107,7 @@ def generate_launch_description():
     return LaunchDescription(
         [
             DeclareLaunchArgument("world", default_value=DEFAULT_WORLD,
-                                  description="World name in husarion_gz_worlds, or an absolute .sdf path"),
+                                  description="World name in husarion_gz_worlds or /shared/worlds, or an absolute .sdf path"),
             DeclareLaunchArgument("headless", default_value="false",
                                   description="Run Gazebo without its window"),
             DeclareLaunchArgument("mecanum", default_value="false",

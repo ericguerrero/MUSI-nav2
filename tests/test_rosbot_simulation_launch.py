@@ -36,6 +36,20 @@ def test_absolute_sdf_path_is_used_as_given(worlds_dir, tmp_path_factory):
     assert launch.resolve_world(str(own), str(worlds_dir)) == str(own)
 
 
+def test_world_name_resolves_to_sdf_in_local_dir(worlds_dir, tmp_path_factory):
+    local = tmp_path_factory.mktemp("local")
+    (local / "park_bay.sdf").write_text("<sdf/>")
+    assert launch.resolve_world("park_bay", str(worlds_dir), str(local)) == str(
+        local / "park_bay.sdf"
+    )
+
+
+def test_missing_local_dir_is_not_an_error(worlds_dir):
+    assert launch.resolve_world("husarion_world", str(worlds_dir), "/nowhere") == str(
+        worlds_dir / "husarion_world.sdf"
+    )
+
+
 def test_unknown_world_names_the_available_ones(worlds_dir):
     with pytest.raises(launch.WorldNotFoundError) as err:
         launch.resolve_world("turtlebot3_world", str(worlds_dir))
