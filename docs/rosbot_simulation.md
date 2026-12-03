@@ -15,7 +15,7 @@ ros2 launch /ros2_ws/src/rosbot_simulation.launch.py
 
 | Argument | Default | Meaning |
 |---|---|---|
-| `world` | `husarion_world` | `husarion_world`, `husarion_office`, `empty_with_plugins`, `sonoma_raceway`, or an absolute `.sdf` path |
+| `world` | `husarion_world` | `husarion_world`, `husarion_office`, `empty_with_plugins`, `sonoma_raceway`, `park_bay` (from `shared/worlds`), or an absolute `.sdf` path |
 | `headless` | `false` | `true` runs Gazebo without its window |
 | `x`, `y`, `yaw` | `0.0`, `-2.0`, `0.0` | spawn pose, metres and radians |
 | `mecanum` | `false` | `true` switches to mecanum wheels and `mecanum_drive_controller` |
