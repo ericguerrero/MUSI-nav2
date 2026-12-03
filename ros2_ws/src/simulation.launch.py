@@ -13,7 +13,8 @@ Usage:
 
 Optional arguments:
     world:=<world_name>   (select Gazebo world: landmark, turtlebot3_world,
-                           turtlebot3_house, empty_world. Default: landmark)
+                           turtlebot3_house, empty_world, park_bay.
+                           Default: landmark)
     headless:=true        (run Gazebo without GUI, saves resources)
     x:=2.0 y:=-2.0        (robot spawn position)
     rviz:=true            (launch RViz, set to false to skip)

@@ -49,5 +49,13 @@ worlds:
       y: 0.0
       z: 0.01
 
+  park_bay:
+    path: /shared/worlds/park_bay.world
+    description: Two walled bays for the "Park it" exercise, start at the origin and target at (0, 1)
+    default_spawn:
+      x: 0.0
+      y: 0.0
+      z: 0.01
+
 # Default world (used when no 'world' argument provided)
 default_world: landmark
