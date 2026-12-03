@@ -241,6 +241,19 @@ This is typically a graphics driver or X11 issue.
 
 ---
 
+### `./run.sh` fails with `could not select device driver "nvidia"`
+
+The container asked for the NVIDIA GPU, and Docker cannot provide it: the
+NVIDIA Container Toolkit is missing or Docker was not restarted after it was
+configured.
+
+**Solutions**:
+
+1. Start without the GPU: `NAV2_GPU=0 ./run.sh`
+2. To use the GPU, set up the toolkit: [Installation, Optional: NVIDIA GPU](installation.md#optional-nvidia-gpu-linux)
+
+---
+
 ## ROS2 Communication Issues
 
 ### ROS2 nodes can't communicate between terminals
