@@ -66,6 +66,7 @@ SETTLE_S = 2.0
 # taken to be paused or gone.
 MAX_SLOWDOWN = 20.0
 IGN_TIMEOUT_S = 10.0
+WARM_UP_S = 0.5
 
 # Set by SIGINT and SIGTERM, read between steps. Letting Python raise
 # KeyboardInterrupt wherever the signal lands does not work here: inside
@@ -167,6 +168,8 @@ class DriveTest(Node):
             missing.append(f"wheel odometry on {self.odom_topic}")
         if self.true_pose() is None:
             missing.append(f"true pose from Gazebo ({self.model})")
+        if self._commands.get_subscription_count() == 0:
+            missing.append("robot listening on /cmd_vel")
         return missing
 
     def _spin(self, timeout_s: float) -> None:
@@ -179,7 +182,8 @@ class DriveTest(Node):
         while time.monotonic() < deadline:
             self._spin(0.1)
             waiting_for_topic = (self._sim_clock.now(time.monotonic()) is None or self._odom is None
-                                 or (self.truth_source != "ign_model" and self._truth is None))
+                                 or (self.truth_source != "ign_model" and self._truth is None)
+                                 or self._commands.get_subscription_count() == 0)
             if not waiting_for_topic:
                 break
         missing = self._missing()
@@ -187,6 +191,20 @@ class DriveTest(Node):
             raise DriveTestError(
                 f"no {' and no '.join(missing)}. Is the simulation for "
                 f"robot:={self.robot} running in this container?")
+        self._warm_up()
+
+    def _warm_up(self) -> None:
+        """Zero commands for half a second. The connection to the robot's
+        controller counts as made on this side before the other side accepts
+        messages; a first command lost there starts the first move one repeat
+        (0.05 s) late. Zero commands, which a robot at rest ignores, take that
+        loss instead."""
+        end, sent_at = time.monotonic() + WARM_UP_S, 0.0
+        while time.monotonic() < end:
+            if time.monotonic() - sent_at >= COMMAND_PERIOD_S:
+                self._publish(0.0, 0.0, 0.0)
+                sent_at = time.monotonic()
+            self._spin(COMMAND_PERIOD_S / 5)
 
     def _publish(self, vx: float, vy: float, wz: float) -> None:
         command = Twist()
@@ -204,10 +222,11 @@ class DriveTest(Node):
             self._spin(0.1)
         return self._sim_clock.now(time.monotonic())
 
-    def _hold(self, vx: float, vy: float, wz: float, sim_seconds: float) -> None:
-        """Repeat one command until that much simulation time has passed."""
-        end = self._fresh_sim_time() + sim_seconds
-        give_up = time.monotonic() + MAX_SLOWDOWN * sim_seconds
+    def _hold(self, vx: float, vy: float, wz: float, end: float) -> None:
+        """Repeat one command until simulation time reaches end. The first
+        one leaves at once."""
+        remaining = end - self._sim_clock.now(time.monotonic())
+        give_up = time.monotonic() + MAX_SLOWDOWN * max(remaining, 1.0)
         last_sent = 0.0
         while self._sim_clock.now(time.monotonic()) < end:
             if time.monotonic() > give_up:
@@ -226,8 +245,13 @@ class DriveTest(Node):
     def run(self, manoeuvre: Manoeuvre) -> str:
         """Drive one manoeuvre from rest to rest and return its table row."""
         true_start, odom_start = self._poses()
-        self._hold(manoeuvre.vx, manoeuvre.vy, manoeuvre.wz, manoeuvre.duration)
-        self._hold(0.0, 0.0, 0.0, SETTLE_S)
+        # One schedule for the move and the stop. Timed from a clock message
+        # of its own, the stop left one clock period late: 0.1 s on the
+        # TurtleBot3, whose clock ticks at 10 Hz and which obeys the old
+        # command meanwhile (1.020 m for a commanded 1.000 m).
+        stop_at = self._fresh_sim_time() + manoeuvre.duration
+        self._hold(manoeuvre.vx, manoeuvre.vy, manoeuvre.wz, stop_at)
+        self._hold(0.0, 0.0, 0.0, stop_at + SETTLE_S)
         true_end, odom_end = self._poses()
         return table_row(manoeuvre, relative_motion(true_start, true_end),
                          relative_motion(odom_start, odom_end))

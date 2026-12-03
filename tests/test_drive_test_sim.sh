@@ -141,7 +141,9 @@ for manoeuvre in straight spin arc sideways; do
 done
 
 true_m="$(cell straight 3 1)"; odom_m="$(cell straight 4 1)"
-check "straight: really moved ${true_m} m forward (1.00 +- 0.10)" within "${true_m}" 1.0 0.10
+# One command period of the TurtleBot3 plugin (0.034 s) is 0.007 m. A stop
+# sent one clock period late gave 1.020 m.
+check "straight: really moved ${true_m} m forward (1.000 +- 0.010)" within "${true_m}" 1.0 0.010
 check "straight: wheel odometry ${odom_m} m agrees with the truth (+- 0.05)" within "${odom_m}" "${true_m}" 0.05
 
 true_deg="$(cell spin 3 3)"
