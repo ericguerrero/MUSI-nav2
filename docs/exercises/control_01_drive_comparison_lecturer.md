@@ -36,6 +36,18 @@ students before the hand-in.
   The worksheet tells students to restart the simulation before repeating.
 - Each cell is `fwd m / left m / turn °` in the frame the robot had at the
   start of the manoeuvre.
+- **Note of 2026-12-03 on the TurtleBot3 numbers.** When these tables were
+  measured, and when the lab was held, `drive_test.py` sent every stop command
+  one clock period late. The TurtleBot3 simulation publishes its clock at
+  10 Hz and the robot obeys its last command until the next one arrives, so
+  each TurtleBot3 manoeuvre lasted about 0.1 s too long: 0.020 m of the
+  straight line, 5.7° of the spin. The other three robots have a clock that
+  ticks every millisecond and were not affected. The script was corrected on
+  2026-12-03. The tables below are left as they were measured, because they
+  are what the students saw. With the corrected script, one run in
+  `turtlebot3_house`: straight 1.000 / 0.000 / 0.0, spin -0.002 / -0.003 /
+  116.1 (odometry 116.5), arc 0.415 / 0.525 / 112.1 (odometry 0.414 / 0.528 /
+  112.5).
 
 ## Reference tables
 
@@ -131,7 +143,8 @@ first run of each robot:
 - **The TurtleBot3 overshoots the command**: 1.020 m for 1.000 m and about
   120° for 114.6°. The wheel odometry agrees with the truth, so the wheels
   really turned that much. The cause was not investigated; the plugin applies
-  commands at 30 Hz and has no command timeout.
+  commands at 30 Hz and has no command timeout. (2026-12-03: the cause was the
+  script, see the note under "How the numbers were measured".)
 - **Skid-steer odometry is good here because it was calibrated here.** The
   controller multiplies the track width by 1.45
   (`wheel_separation_multiplier`), a value that makes odometry match this
