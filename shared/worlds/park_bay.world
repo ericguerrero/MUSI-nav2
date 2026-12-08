@@ -25,8 +25,10 @@
     </scene>
 
     <gui fullscreen='0'>
+      <!-- Behind the start bay and above the side walls, looking at the gap
+           between the bays. Same view as `camera` in worlds.yaml. -->
       <camera name='user_camera'>
-        <pose frame=''>0.319654 -0.235002 9.29441 0 1.5138 0.009599</pose>
+        <pose frame=''>-1.5 0.5 2.2 0 0.97 0</pose>
         <view_controller>orbit</view_controller>
         <projection_type>perspective</projection_type>
       </camera>

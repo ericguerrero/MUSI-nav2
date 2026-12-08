@@ -27,6 +27,16 @@
     </include>
 
     <!-- Physics -->
+    <!-- Top-down over the whole 10 m x 10 m arena, as the other worlds of
+         simulation.launch.py: the default view hid the robot behind the cylinders. -->
+    <gui fullscreen='0'>
+      <camera name='user_camera'>
+        <pose frame=''>0 0 11 0 1.5138 0</pose>
+        <view_controller>orbit</view_controller>
+        <projection_type>perspective</projection_type>
+      </camera>
+    </gui>
+
     <physics type="ode">
       <real_time_update_rate>1000.0</real_time_update_rate>
       <max_step_size>0.001</max_step_size>
