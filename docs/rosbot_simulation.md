@@ -15,9 +15,9 @@ ros2 launch /ros2_ws/src/rosbot_simulation.launch.py
 
 | Argument | Default | Meaning |
 |---|---|---|
-| `world` | `husarion_world` | `husarion_world`, `husarion_office`, `empty_with_plugins`, `sonoma_raceway`, `park_bay` (from `shared/worlds`), or an absolute `.sdf` path |
+| `world` | `husarion_world` | `husarion_world`, `husarion_office`, `empty_with_plugins`, `sonoma_raceway` (its track model downloads from Gazebo Fuel on the first launch, so that launch needs internet), `park_bay` (from `shared/worlds`), or an absolute `.sdf` path |
 | `headless` | `false` | `true` runs Gazebo without its window |
-| `x`, `y`, `yaw` | `0.0`, `-2.0`, `0.0` | spawn pose, metres and radians |
+| `x`, `y`, `yaw` | world's, `0.0` | spawn pose, metres and radians. Without `x` and `y`, the world's `default_spawn` in `shared/configs/worlds.yaml`, else `0.0`, `-2.0`. The spawn height always comes from `default_spawn` (`z`, else `0.0`): on `sonoma_raceway` the track is above `z = 0` |
 | `mecanum` | `false` | `true` switches to mecanum wheels and `mecanum_drive_controller` |
 
 The camera is off because it halves the simulation speed on a computer without

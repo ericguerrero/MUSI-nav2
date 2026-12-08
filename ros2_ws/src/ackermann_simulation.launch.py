@@ -16,7 +16,9 @@ Optional arguments:
                               empty_with_plugins, sonoma_raceway, or an
                               absolute path to an .sdf file
     headless:=true            no Gazebo window, saves CPU
-    x:=0.0 y:=0.0 yaw:=0.0    spawn pose
+    x:= y:= yaw:=0.0          spawn pose; x and y default to the world's
+                              default_spawn in /shared/configs/worlds.yaml,
+                              else 0.0
 
 Topics: /cmd_vel in; /ackermann_steering_controller/odometry (wheel odometry),
 /groundtruth/odom (Gazebo's own pose), /joint_states, /tf out.
@@ -82,9 +84,11 @@ def resolve_world(world, worlds_dir):
     return rosbot_launch_module().resolve_world(world, worlds_dir)
 
 
-def gazebo_args(headless, world_file=EMPTY_WORLD_FILE):
-    """Arguments for Gazebo: running from the start, server only when headless."""
-    return f"-r -v 1 {'-s ' if headless else ''}{world_file}"
+def gazebo_args(headless, world_file=EMPTY_WORLD_FILE, gui_config=""):
+    """Arguments for Gazebo: running from the start, server only when headless,
+    and the window's configuration (its start camera) when one is given."""
+    gui = f"--gui-config {gui_config} " if gui_config and not headless else ""
+    return f"{gui}-r -v 1 {'-s ' if headless else ''}{world_file}"
 
 
 def world_actions(world):
@@ -119,11 +123,16 @@ def start_simulation(context):
         get_package_share_directory("ros_gz_sim"), "launch", "gz_sim.launch.py"
     )
     world_file, actions = world_actions(arg("world"))
+    rosbot = rosbot_launch_module()
+    entry = rosbot.world_entry(arg("world"))
+    x, y = rosbot.spawn_pose(arg("x"), arg("y"), entry, default=("0.0", "0.0"))
+    headless = parse_flag(arg("headless"))
+    gui_config = rosbot.world_gui_config(entry["camera"]) if entry.get("camera") and not headless else ""
     actions += [
         IncludeLaunchDescription(
             PythonLaunchDescriptionSource(gz_sim_launch),
             launch_arguments={
-                "gz_args": gazebo_args(parse_flag(arg("headless")), world_file),
+                "gz_args": gazebo_args(headless, world_file, gui_config),
                 "on_exit_shutdown": "true",
             }.items(),
         ),
@@ -136,7 +145,8 @@ def start_simulation(context):
             package="ros_gz_sim",
             executable="create",
             arguments=["-name", MODEL_NAME, "-topic", "robot_description",
-                       "-x", arg("x"), "-y", arg("y"), "-Y", arg("yaw")],
+                       "-x", x, "-y", y, "-z", rosbot.spawn_height(entry),
+                       "-Y", arg("yaw")],
         ),
         Node(
             package="ros_gz_bridge",
@@ -161,8 +171,10 @@ def generate_launch_description():
                                               "rosbot_simulation.launch.py, or an absolute .sdf path"),
             DeclareLaunchArgument("headless", default_value="false",
                                   description="Run Gazebo without its window"),
-            DeclareLaunchArgument("x", default_value="0.0", description="Spawn x in metres"),
-            DeclareLaunchArgument("y", default_value="0.0", description="Spawn y in metres"),
+            DeclareLaunchArgument("x", default_value="",
+                                  description="Spawn x in metres; empty: the world's, else 0.0"),
+            DeclareLaunchArgument("y", default_value="",
+                                  description="Spawn y in metres; empty: the world's, else 0.0"),
             DeclareLaunchArgument("yaw", default_value="0.0", description="Spawn yaw in radians"),
             OpaqueFunction(function=start_simulation),
         ]

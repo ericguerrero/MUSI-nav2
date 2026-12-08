@@ -160,3 +160,13 @@ def test_rosbot_world_puts_its_models_on_gazebos_path(tmp_path, monkeypatch):
 def test_world_file_is_the_last_gazebo_argument():
     assert launch.gazebo_args(True, "/w/husarion_world.sdf").split()[-1] == "/w/husarion_world.sdf"
     assert launch.gazebo_args(False).split()[-1] == "empty.sdf"
+
+
+def test_gui_config_is_passed_to_the_window():
+    args = launch.gazebo_args(False, "w.sdf", "/tmp/view.config").split()
+    assert args[args.index("--gui-config") + 1] == "/tmp/view.config"
+
+
+def test_headless_or_no_camera_passes_no_gui_config():
+    assert "--gui-config" not in launch.gazebo_args(True, "w.sdf", "/tmp/view.config")
+    assert "--gui-config" not in launch.gazebo_args(False, "w.sdf")

@@ -16,7 +16,9 @@ Optional arguments:
                            turtlebot3_house, empty_world, park_bay.
                            Default: landmark)
     headless:=true        (run Gazebo without GUI, saves resources)
-    x:=2.0 y:=-2.0        (robot spawn position)
+    x:=2.0 y:=-2.0        (robot spawn position; left out, the world's
+                           default_spawn in worlds.yaml, else the spawn in
+                           simulation_params.yaml)
     rviz:=true            (launch RViz, set to false to skip)
 
 Examples:
@@ -111,6 +113,21 @@ def get_world_path(world_name, config=None):
     return world_path
 
 
+# Spawn when neither the world nor simulation_params.yaml names one.
+FALLBACK_SPAWN = {'x': -1.0, 'y': 2.0, 'z': 0.1}
+
+
+def resolve_spawn(world_name, x, y, z, world_config, sim_params):
+    """
+    Spawn x, y, z as strings: each given value, else the world's default_spawn,
+    else the spawn of simulation_params.yaml, else FALLBACK_SPAWN.
+    """
+    world = world_config.get('worlds', {}).get(world_name) or {}
+    spawn = world.get('default_spawn') or sim_params.get('spawn') or FALLBACK_SPAWN
+    given = {'x': x, 'y': y, 'z': z}
+    return tuple(given[k] or str(spawn.get(k, FALLBACK_SPAWN[k])) for k in ('x', 'y', 'z'))
+
+
 def load_simulation_params():
     """
     Load simulation parameters from YAML file.
@@ -126,7 +143,7 @@ def load_simulation_params():
     if not os.path.exists(params_path):
         # Return defaults if file doesn't exist
         return {
-            'spawn': {'x': -1.0, 'y': 1.0, 'z': 0.01},
+            'spawn': dict(FALLBACK_SPAWN),
             'world': {'default_world': 'landmark'},
             'simulation': {'use_sim_time': True, 'headless': False},
             'visualization': {'rviz': True, 'rviz_config': '/shared/configs/default.rviz'}
@@ -158,9 +175,6 @@ def generate_launch_description():
     # Get defaults from params
     available_worlds = ', '.join(world_config.get('worlds', {}).keys())
     default_world = sim_params.get('world', {}).get('default_world', 'landmark')
-    default_x = str(sim_params.get('spawn', {}).get('x', -1.0))
-    default_y = str(sim_params.get('spawn', {}).get('y', 1.0))
-    default_z = str(sim_params.get('spawn', {}).get('z', 0.01))
     default_rviz_config = sim_params.get('visualization', {}).get('rviz_config', '/shared/configs/default.rviz')
     default_use_sim_time = str(sim_params.get('simulation', {}).get('use_sim_time', True)).lower()
     default_headless = str(sim_params.get('simulation', {}).get('headless', False)).lower()
@@ -174,18 +188,18 @@ def generate_launch_description():
     )
 
     declare_x = DeclareLaunchArgument(
-        'x', default_value=default_x,
-        description='X coordinate for robot spawn'
+        'x', default_value='',
+        description='X coordinate for robot spawn; empty: the world\'s, else simulation_params.yaml'
     )
 
     declare_y = DeclareLaunchArgument(
-        'y', default_value=default_y,
-        description='Y coordinate for robot spawn'
+        'y', default_value='',
+        description='Y coordinate for robot spawn; empty: the world\'s, else simulation_params.yaml'
     )
 
     declare_z = DeclareLaunchArgument(
-        'z', default_value=default_z,
-        description='Z coordinate for robot spawn'
+        'z', default_value='',
+        description='Z coordinate for robot spawn; empty: the world\'s, else simulation_params.yaml'
     )
 
     declare_use_sim_time = DeclareLaunchArgument(
@@ -210,9 +224,6 @@ def generate_launch_description():
     )
 
     # Get configurations
-    x_pose = LaunchConfiguration('x')
-    y_pose = LaunchConfiguration('y')
-    z_pose = LaunchConfiguration('z')
     use_sim_time = LaunchConfiguration('use_sim_time')
     headless_mode = LaunchConfiguration('headless')
     use_rviz = LaunchConfiguration('rviz')
@@ -261,9 +272,12 @@ def generate_launch_description():
     )
 
     # 4. Spawn TurtleBot3 in Gazebo - delayed to let Gazebo initialize
-    spawn_robot = TimerAction(
-        period=5.0,
-        actions=[
+    def spawn_turtlebot3(context):
+        """Resolve the spawn pose at launch time: it depends on the world."""
+        cfg = context.launch_configurations
+        x, y, z = resolve_spawn(cfg['world'], cfg['x'], cfg['y'], cfg['z'],
+                                world_config, sim_params)
+        return [
             Node(
                 package='gazebo_ros',
                 executable='spawn_entity.py',
@@ -273,12 +287,16 @@ def generate_launch_description():
                     '-timeout', '180',
                     '-entity', 'turtlebot3_waffle',
                     '-file', os.path.join(gazebo_dir, 'models', 'turtlebot3_waffle', 'model.sdf'),
-                    '-x', x_pose,
-                    '-y', y_pose,
-                    '-z', z_pose,
+                    '-x', x,
+                    '-y', y,
+                    '-z', z,
                 ]
             )
         ]
+
+    spawn_robot = TimerAction(
+        period=5.0,
+        actions=[OpaqueFunction(function=spawn_turtlebot3)]
     )
 
     # 5. RViz (conditional, delayed to let robot spawn)
