@@ -36,6 +36,18 @@ students before the hand-in.
   The worksheet tells students to restart the simulation before repeating.
 - Each cell is `fwd m / left m / turn °` in the frame the robot had at the
   start of the manoeuvre.
+- **Note of 2026-12-03 on the TurtleBot3 numbers.** When these tables were
+  measured, and when the lab was held, `drive_test.py` sent every stop command
+  one clock period late. The TurtleBot3 simulation publishes its clock at
+  10 Hz and the robot obeys its last command until the next one arrives, so
+  each TurtleBot3 manoeuvre lasted about 0.1 s too long: 0.020 m of the
+  straight line, 5.7° of the spin. The other three robots have a clock that
+  ticks every millisecond and were not affected. The script was corrected on
+  2026-12-03. The tables below are left as they were measured, because they
+  are what the students saw. With the corrected script, one run in
+  `turtlebot3_house`: straight 1.000 / 0.000 / 0.0, spin -0.002 / -0.003 /
+  116.1 (odometry 116.5), arc 0.415 / 0.525 / 112.1 (odometry 0.414 / 0.528 /
+  112.5).
 
 ## Reference tables
 
@@ -131,7 +143,8 @@ first run of each robot:
 - **The TurtleBot3 overshoots the command**: 1.020 m for 1.000 m and about
   120° for 114.6°. The wheel odometry agrees with the truth, so the wheels
   really turned that much. The cause was not investigated; the plugin applies
-  commands at 30 Hz and has no command timeout.
+  commands at 30 Hz and has no command timeout. (2026-12-03: the cause was the
+  script, see the note under "How the numbers were measured".)
 - **Skid-steer odometry is good here because it was calibrated here.** The
   controller multiplies the track width by 1.45
   (`wheel_separation_multiplier`), a value that makes odometry match this
@@ -140,10 +153,26 @@ first run of each robot:
   that remain visible are the 4 cm the robot leaves its place while spinning
   and an arc that ends 3 to 5 cm from where odometry puts it.
 - **The mecanum robot turns 12 % more than commanded and its odometry does not
-  notice.** Odometry reports the commanded 114.6° exactly. This is consistent
-  with a controller geometry (`wheel_separation_x` 0.106 m, `wheel_separation_y`
-  0.192 m, multipliers 1.0) that does not match the simulated rollers, but that
-  explanation was not tested. Straight and sideways motion are exact.
+  notice.** Odometry reports the commanded 114.6° exactly. The simulated
+  mecanum wheels are plain cylinders, 0.0455 m thick, with friction that
+  depends on direction. In a turn the robot pivots on the inner rims of the
+  wheels, not on their centres. The lever arm that fits the true turn is
+  l_x + l_y = 0.133 m (0.053 m plus 0.1025 m minus half the thickness), against
+  the 0.149 m the controller uses (`wheel_separation_x` 0.106 m,
+  `wheel_separation_y` 0.192 m, halved and added), and 0.149 / 0.133 = 1.12.
+  Measured on 2026-12-03 by making the wheels thinner, same spin command:
+
+  | Wheel thickness | True turn | Wheel odometry |
+  |---|---|---|
+  | 0.0455 m (as shipped) | 128.3° | 114.6° |
+  | 0.0228 m | 118.3° | 114.6° |
+  | 0.002 m | 110.5° | 114.6° |
+
+  Straight and sideways motion are exact. Note of 2026-12-03: until then this
+  paragraph named the controller geometry as the likely cause, untested. That
+  was wrong in direction: the wheel centres are 0.205 m apart, so the
+  controller's 0.192 m alone would make the robot turn less than commanded,
+  which is what the thin wheel shows (110.5°).
 - **The Ackermann robot turns only as tight as its steering allows.** The
   joints stop at the angles of a 0.50 m turn. The arc asks for 0.40 m; the
   robot keeps the speed, drives at full lock and ends on a radius of 0.52 m
