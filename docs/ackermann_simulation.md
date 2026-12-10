@@ -17,13 +17,14 @@ ros2 launch /ros2_ws/src/ackermann_simulation.launch.py
 
 | Argument | Default | Meaning |
 |---|---|---|
-| `world` | `empty` | `empty` (a flat floor), or a world of the ROSbot simulation: `husarion_world`, `husarion_office`, `empty_with_plugins`, `sonoma_raceway`, or an absolute `.sdf` path |
+| `world` | `empty` | `empty` (a flat floor), or a world of the ROSbot simulation: `husarion_world`, `husarion_office`, `empty_with_plugins`, `sonoma_raceway` (its track model downloads from Gazebo Fuel on the first launch, so that launch needs internet), `park_bay`, or an absolute `.sdf` path |
 | `headless` | `false` | `true` runs Gazebo without its window |
-| `x`, `y`, `yaw` | `0.0`, `0.0`, `0.0` | spawn pose, metres and radians |
+| `x`, `y`, `yaw` | world's, `0.0` | spawn pose, metres and radians. Without `x` and `y`, the world's `default_spawn` in `shared/configs/worlds.yaml`, else `0.0`, `0.0`. The spawn height always comes from `default_spawn` (`z`, else `0.0`): on `sonoma_raceway` the track is above `z = 0` |
 
 Without `world`, the robot stands on Gazebo's empty flat floor. In
-`husarion_world`, start it where the ROSbot starts, clear of the logo:
-`world:=husarion_world y:=-2.0`. Drive from a second terminal:
+`husarion_world` it starts where the ROSbot starts, clear of the logo, and the
+Gazebo window opens on the start view the world sets in `worlds.yaml`. Drive
+from a second terminal:
 
 ```bash
 ros2 topic pub -r 10 /cmd_vel geometry_msgs/msg/Twist "{linear: {x: 0.3}, angular: {z: 0.3}}"
