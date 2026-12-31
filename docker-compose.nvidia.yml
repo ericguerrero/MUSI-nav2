@@ -1,0 +1,22 @@
+# NVIDIA GPU for the simulation container, added on top of docker-compose.yml
+# only on a host with an NVIDIA GPU and the NVIDIA Container Toolkit:
+#
+#   docker compose -f docker-compose.yml -f docker-compose.nvidia.yml up -d nav2_dev
+#
+# run.sh does this by itself when it finds the toolkit. Without the toolkit,
+# Docker refuses the device request below and the container does not start,
+# which is why this part is not in docker-compose.yml.
+services:
+  nav2_dev:
+    environment:
+      - NVIDIA_VISIBLE_DEVICES=all
+      - NVIDIA_DRIVER_CAPABILITIES=all
+      - __GLX_VENDOR_LIBRARY_NAME=nvidia
+      - __NV_PRIME_RENDER_OFFLOAD=1
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [gpu]

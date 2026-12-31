@@ -148,6 +148,36 @@ This will:
 - Enable X11 forwarding for GUI applications
 - Start the Docker container in the background
 - Mount your workspace for persistent data
+- Use your NVIDIA GPU if the host is set up for it (see below); otherwise
+  Gazebo renders in software, which works everywhere but is slower
+
+### Optional: NVIDIA GPU (Linux)
+
+With an NVIDIA GPU, Gazebo runs far faster: one report went from 1.4 to
+45 frames per second. It needs the NVIDIA driver on the host and the
+NVIDIA Container Toolkit. Without them, skip this section: `./run.sh`
+starts without the GPU.
+
+1. Install the toolkit, package `nvidia-container-toolkit`, following
+   [NVIDIA's installation guide](https://docs.nvidia.com/datacenter/cloud-native/container-toolkit/latest/install-guide.html)
+2. Configure Docker and restart it:
+   ```bash
+   sudo nvidia-ctk runtime configure --runtime=docker
+   sudo systemctl restart docker
+   ```
+   Rootless Docker instead:
+   ```bash
+   nvidia-ctk runtime configure --runtime=docker --config=$HOME/.config/docker/daemon.json
+   systemctl --user restart docker
+   sudo nvidia-ctk config --set nvidia-container-cli.no-cgroups --in-place
+   ```
+3. Recreate the container: `./stop.sh`, then `./run.sh`. It prints
+   `NVIDIA GPU: on`.
+4. Check inside the container: `nvidia-smi` lists the GPU.
+
+`run.sh` decides by itself: it adds `docker-compose.nvidia.yml` when
+`nvidia-smi` lists a GPU and the toolkit is installed. To choose by hand:
+`NAV2_GPU=0 ./run.sh` starts without the GPU, `NAV2_GPU=1 ./run.sh` forces it.
 
 ### Step 4: Access the Container
 
