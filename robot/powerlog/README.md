@@ -1,7 +1,7 @@
 # ROSbot 2R power log
 
 A record that survives a power cut, so that after a dead or reset robot you can say what
-happened. Design: `docs/superpowers/specs/2026-11-14-robot-powerlog-design.md`.
+happened.
 
 ## What runs on the robot
 

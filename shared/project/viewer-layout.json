@@ -1,0 +1,165 @@
+{
+ "configById": {
+  "3D!nav": {
+   "layers": {
+    "grid": {
+     "layerId": "foxglove.Grid",
+     "visible": true,
+     "frameId": "map",
+     "size": 30,
+     "divisions": 30,
+     "lineWidth": 1,
+     "color": "#8a8a8a33",
+     "position": [
+      0,
+      0,
+      0
+     ],
+     "rotation": [
+      0,
+      0,
+      0
+     ],
+     "order": 1
+    }
+   },
+   "cameraState": {
+    "perspective": false,
+    "distance": 7.5,
+    "phi": 0,
+    "thetaOffset": 0,
+    "targetOffset": [
+     2.0,
+     1.3,
+     0
+    ],
+    "target": [
+     0,
+     0,
+     0
+    ],
+    "targetOrientation": [
+     0,
+     0,
+     0,
+     1
+    ],
+    "fovy": 45,
+    "near": 0.5,
+    "far": 5000
+   },
+   "followMode": "follow-pose",
+   "followTf": "map",
+   "scene": {
+    "transforms": {
+     "showLabel": false,
+     "axisScale": 0.4,
+     "labelSize": 0.1
+    }
+   },
+   "transforms": {
+    "frame:map": {
+     "visible": false
+    },
+    "frame:odom": {
+     "visible": false
+    },
+    "frame:body_link": {
+     "visible": false
+    },
+    "frame:cover_link": {
+     "visible": false
+    },
+    "frame:imu_link": {
+     "visible": false
+    },
+    "frame:laser": {
+     "visible": false
+    },
+    "frame:slamtec_rplidar_a2_link": {
+     "visible": false
+    },
+    "frame:camera_link": {
+     "visible": false
+    },
+    "frame:camera_orbbec_astra_link": {
+     "visible": false
+    },
+    "frame:camera_color_frame": {
+     "visible": false
+    },
+    "frame:camera_color_optical_frame": {
+     "visible": false
+    },
+    "frame:camera_depth_frame": {
+     "visible": false
+    },
+    "frame:camera_depth_optical_frame": {
+     "visible": false
+    },
+    "frame:fl_range": {
+     "visible": false
+    },
+    "frame:fr_range": {
+     "visible": false
+    },
+    "frame:rl_range": {
+     "visible": false
+    },
+    "frame:rr_range": {
+     "visible": false
+    },
+    "frame:fl_wheel_link": {
+     "visible": false
+    },
+    "frame:fr_wheel_link": {
+     "visible": false
+    },
+    "frame:rl_wheel_link": {
+     "visible": false
+    },
+    "frame:rr_wheel_link": {
+     "visible": false
+    }
+   },
+   "topics": {
+    "/map": {
+     "visible": true,
+     "frameLocked": true,
+     "colorMode": "map",
+     "alpha": 0.5
+    },
+    "/project/geometry": {
+     "visible": true
+    },
+    "/scan_filtered": {
+     "visible": true,
+     "colorMode": "flat",
+     "flatColor": "#277fe6ff",
+     "pointSize": 4,
+     "decayTime": 0
+    },
+    "/robot_description": {
+     "visible": true
+    }
+   },
+   "publish": {
+    "type": "point",
+    "poseTopic": "/goal_pose",
+    "pointTopic": "/clicked_point",
+    "poseEstimateTopic": "/initialpose",
+    "poseEstimateXDeviation": 0.5,
+    "poseEstimateYDeviation": 0.5,
+    "poseEstimateThetaDeviation": 0.26179939
+   },
+   "imageMode": {},
+   "lichtblickPanelTitle": "Task geometry on the map"
+  }
+ },
+ "globalVariables": {},
+ "userNodes": {},
+ "playbackConfig": {
+  "speed": 1
+ },
+ "layout": "3D!nav"
+}
